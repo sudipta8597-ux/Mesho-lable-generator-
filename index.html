@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="theme-color" content="#5b4bdb">
+<meta name="description" content="Combine and resize Meesho shipping-label PDFs for printing.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meesho PDF Label Studio</title>
+<style>
+:root{color-scheme:light;--ink:#182230;--muted:#667085;--line:#d8deea;--accent:#5b4bdb}
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+main{width:min(900px,calc(100% - 24px));margin:24px auto}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 28px #1720330b}
+h1{font-size:25px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 20px;line-height:1.5}
+.drop{display:block;border:2px dashed #aeb7cc;border-radius:14px;padding:25px 16px;text-align:center;background:#fafbff;cursor:pointer}.drop:hover{border-color:var(--accent);background:#f7f5ff}
+.drop strong{display:block;font-size:17px;margin-bottom:5px}.drop span{font-size:13px;color:var(--muted)}input[type=file]{display:none}
+.filelist{font-size:13px;color:#344054;margin:10px 0 18px;overflow-wrap:anywhere}.filelist ul{margin:6px 0;padding-left:20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{border:1px solid var(--line);border-radius:12px;padding:12px}.field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px}
+select,input[type=number]{width:100%;padding:10px;border:1px solid #cbd2df;border-radius:9px;background:white;color:var(--ink);font:inherit}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.check{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:#344054}.check input{margin-top:3px}
+.custom{display:none}.custom.show{display:grid}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:12px 0}
+button{width:100%;border:0;border-radius:12px;padding:14px 18px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px}button:disabled{opacity:.45;cursor:not-allowed}
+.status{margin-top:13px;min-height:22px;font-size:14px;color:var(--muted);overflow-wrap:anywhere}.success{color:#167447;font-weight:650}
+@media(max-width:600px){.panel{padding:16px}.grid,.checks{grid-template-columns:1fr}h1{font-size:22px}}
+</style>
+</head>
+<body><main><section class="panel">
+<h1>Meesho PDF Label Studio</h1>
+<p class="sub">Combine several PDF labels onto one A4 sheet (or multiple sheets), choose different label sizes, and download one print-ready PDF. Files stay in your browser.</p>
+
+<label class="drop" for="pdfFiles"><strong>Upload multiple PDF labels</strong><span>Select one or more PDF files at once · You can select multiple files</span></label>
+<input id="pdfFiles" type="file" accept="application/pdf,.pdf" multiple>
+<div class="filelist" id="fileList">No files selected.</div>
+
+<div class="grid">
+ <div class="field"><label for="paper">PAPER SIZE</label><select id="paper">
+  <option value="A4" selected>A4 (8.27 × 11.69 in)</option><option value="A5">A5 (5.83 × 8.27 in)</option><option value="A3">A3 (11.69 × 16.54 in)</option><option value="Letter">US Letter (8.5 × 11 in)</option><option value="Legal">US Legal (8.5 × 14 in)</option><option value="custom">Custom paper size</option>
+ </select></div>
+ <div class="field"><label for="paperOrientation">PAPER ORIENTATION</label><select id="paperOrientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+ <div class="field"><label for="labelSize">LABEL SIZE</label><select id="labelSize">
+  <option value="5x7" selected>5 × 7 inch</option><option value="4x6">4 × 6 inch</option><option value="4x4">4 × 4 inch</option><option value="4x5">4 × 5 inch</option><option value="4x8">4 × 8 inch</option><option value="6x4">6 × 4 inch</option><option value="6x8">6 × 8 inch</option><option value="custom">Custom label size</option>
+ </select></div>
+ <div class="field"><label for="perSheet">LABELS PER SHEET</label><select id="perSheet"><option value="1">1 per page</option><option value="2">2 per page</option><option value="4" selected>4 per page</option><option value="6">6 per page</option><option value="8">8 per page</option><option value="9">9 per page</option><option value="auto">Auto fit (based on label size)</option></select></div>
+</div>
+
+<div class="grid custom" id="customLabel">
+ <div class="field"><label for="labelW">CUSTOM LABEL WIDTH (inches)</label><input id="labelW" type="number" min="0.5" max="20" step="0.1" value="5"></div>
+ <div class="field"><label for="labelH">CUSTOM LABEL HEIGHT (inches)</label><input id="labelH" type="number" min="0.5" max="20" step="0.1" value="7"></div>
+</div>
+<div class="grid custom" id="customPaper">
+ <div class="field"><label for="paperW">CUSTOM PAPER WIDTH (inches)</label><input id="paperW" type="number" min="2" max="30" step="0.1" value="8.27"></div>
+ <div class="field"><label for="paperH">CUSTOM PAPER HEIGHT (inches)</label><input id="paperH" type="number" min="2" max="30" step="0.1" value="11.69"></div>
+</div>
+
+<div class="checks">
+ <label class="check"><input type="checkbox" id="allPages" checked><span>Include every page from every uploaded PDF. Uncheck to use only the first page of each file.</span></label>
+ <label class="check"><input type="checkbox" id="cutMarks"><span>Add light cut guides between label positions.</span></label>
+</div>
+<p class="hint">Each source PDF page becomes one label. Labels are placed in reading order across the sheet, then continued on new sheets as needed. The complete source page is fitted inside the chosen label dimensions without stretching; if the source PDF has large blank margins, those margins remain.</p>
+<button id="create" disabled>Create combined print-ready PDF</button>
+<div class="status" id="status" role="status" aria-live="polite">Upload PDF files to begin.</div>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+let files=[];
+$('pdfFiles').addEventListener('change',()=>{
+ files=Array.from($('pdfFiles').files||[]);
+ $('fileList').innerHTML=files.length?`<b>${files.length} PDF file(s) selected</b><ul>${files.map(f=>`<li>${escapeHtml(f.name)}</li>`).join('')}</ul>`:'No files selected.';
+ $('create').disabled=!files.length;$('status').textContent=files.length?'Ready. Choose your label size and layout.':'Upload PDF files to begin.';$('status').className='status';
+});
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('labelSize').addEventListener('change',()=> $('customLabel').classList.toggle('show',$('labelSize').value==='custom'));
+$('paper').addEventListener('change',()=> $('customPaper').classList.toggle('show',$('paper').value==='custom'));
+function dimensions(){
+ const papers={A4:[8.2677,11.6929],A5:[5.8268,8.2677],A3:[11.6929,16.5354],Letter:[8.5,11],Legal:[8.5,14]};
+ let [pw,ph]=$('paper').value==='custom'?[+$('paperW').value,+$('paperH').value]:papers[$('paper').value];
+ if(!pw||!ph||pw<=0||ph<=0)throw Error('Enter valid paper dimensions.');
+ if($('paperOrientation').value==='landscape'&&ph>pw)[pw,ph]=[ph,pw];
+ if($('paperOrientation').value==='portrait'&&pw>ph)[pw,ph]=[ph,pw];
+ const labels={'5x7':[5,7],'4x6':[4,6],'4x4':[4,4],'4x5':[4,5],'4x8':[4,8],'6x4':[6,4],'6x8':[6,8]};
+ let [lw,lh]=$('labelSize').value==='custom'?[+$('labelW').value,+$('labelH').value]:labels[$('labelSize').value];
+ if(!lw||!lh||lw<=0||lh<=0)throw Error('Enter valid label dimensions.');
+ return {pw:pw*72,ph:ph*72,lw:lw*72,lh:lh*72};
+}
+function gridFor(pw,ph,lw,lh,mode){
+ const margin=14,gap=8,usableW=pw-2*margin,usableH=ph-2*margin;
+ if(mode==='auto'){
+  let best=null;
+  for(let cols=1;cols<=12;cols++)for(let rows=1;rows<=20;rows++){
+   const cellW=(usableW-gap*(cols-1))/cols,cellH=(usableH-gap*(rows-1))/rows;
+   if(cellW>=lw-0.01&&cellH>=lh-0.01){const count=cols*rows;if(!best||count>best.count)best={cols,rows,count};}
+  }
+  if(!best)throw Error('This label size does not fit on the selected paper. Choose a smaller label or larger paper.');
+  return {...best,margin,gap};
+ }
+ const n=+mode;let cols,rows;
+ if(n===1){cols=1;rows=1;}else if(n===2){cols=1;rows=2;}else if(n===4){cols=2;rows=2;}else if(n===6){cols=2;rows=3;}else if(n===8){cols=2;rows=4;}else{cols=3;rows=3;}
+ const cellW=(usableW-gap*(cols-1))/cols,cellH=(usableH-gap*(rows-1))/rows;
+ if(lw>cellW||lh>cellH)throw Error(`A ${lw/72} × ${lh/72} inch label does not fit ${n} per sheet. Select fewer labels per sheet, a smaller label, or a larger paper.`);
+ return {cols,rows,count:cols*rows,margin,gap};
+}
+$('create').addEventListener('click',async()=>{
+ if(!files.length)return;
+ $('create').disabled=true;$('status').textContent='Reading PDFs and arranging labels…';$('status').className='status';
+ try{
+  if(!window.PDFLib)throw Error('PDF library did not load. Check your internet connection and reload.');
+  const {PDFDocument,rgb}=PDFLib;const {pw,ph,lw,lh}=dimensions();
+  const layout=gridFor(pw,ph,lw,lh,$('perSheet').value);
+  const output=await PDFDocument.create();
+  const items=[];
+  for(const file of files){
+   const src=await PDFDocument.load(await file.arrayBuffer());
+   const pages=src.getPages();if(!pages.length)continue;
+   const indices=$('allPages').checked?pages.map((_,i)=>i):[0];
+   const embedded=await output.embedPdf(src,indices);
+   embedded.forEach((page,i)=>items.push({page,name:file.name,pageNo:indices[i]+1}));
+  }
+  if(!items.length)throw Error('No pages found in the selected PDFs.');
+  const margin=layout.margin,gap=layout.gap;
+  const cellW=(pw-2*margin-gap*(layout.cols-1))/layout.cols;
+  const cellH=(ph-2*margin-gap*(layout.rows-1))/layout.rows;
+  for(let start=0;start<items.length;start+=layout.count){
+   const sheet=output.addPage([pw,ph]);
+   const batch=items.slice(start,start+layout.count);
+   for(let i=0;i<batch.length;i++){
+    const col=i%layout.cols,row=Math.floor(i/layout.cols);
+    const x=margin+col*(cellW+gap),top=ph-margin-row*(cellH+gap);
+    const scale=Math.min(lw/batch[i].page.width,lh/batch[i].page.height,cellW/batch[i].page.width,cellH/batch[i].page.height);
+    const w=batch[i].page.width*scale,h=batch[i].page.height*scale;
+    sheet.drawPage(batch[i].page,{x:x+(cellW-w)/2,y:top-cellH+(cellH-h)/2,width:w,height:h});
+   }
+   if($('cutMarks').checked){
+    const c=rgb(.78,.80,.84);
+    for(let cidx=1;cidx<layout.cols;cidx++){const x=margin+cidx*cellW+(cidx-.5)*gap;sheet.drawLine({start:{x,y:margin},end:{x,y:ph-margin},thickness:.35,color:c,dashArray:[2,3]});}
+    for(let ridx=1;ridx<layout.rows;ridx++){const y=ph-margin-ridx*cellH-(ridx-.5)*gap;sheet.drawLine({start:{x:margin,y},end:{x:pw-margin,y},thickness:.35,color:c,dashArray:[2,3]});}
+   }
+  }
+  const out=await output.save(),blob=new Blob([out],{type:'application/pdf'}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='Meesho_Combined_Labels.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $('status').textContent=`Done! Combined ${items.length} label page(s) into ${Math.ceil(items.length/layout.count)} print sheet(s), with ${layout.count} label position(s) per sheet.`;$('status').className='status success';
+ }catch(e){$('status').textContent=e.message||'Could not process these PDFs.';$('status').className='status';}
+ finally{$('create').disabled=!files.length;}
+});
+})();
+</script><script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body></html>
